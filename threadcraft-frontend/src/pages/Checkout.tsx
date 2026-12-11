@@ -13,7 +13,7 @@ export default function Checkout() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Form State matching the screenshot
+  // Form State
   const [formData, setFormData] = useState({
     email: user?.email || '',
     name: user ? `${user.firstName} ${user.lastName}` : '',
@@ -26,7 +26,7 @@ export default function Checkout() {
     instructions: '',
     country: 'Rwanda',
     paymentMethod: 'MOMO',
-    postalCode: '00000' // Hidden default
+    postalCode: '00000'
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -36,9 +36,9 @@ export default function Checkout() {
   if (!cart || cart.items.length === 0) {
     return (
       <div className="min-h-screen bg-[#18181B] flex items-center justify-center text-white">
-        <div className="text-center">
+        <div className="text-center px-6">
           <h2 className="text-2xl font-sora font-bold mb-4">Your cart is empty</h2>
-          <Link to="/shop" className="bg-white text-black px-6 py-2.5 rounded-xl font-bold hover:bg-gray-200 transition-colors inline-block">
+          <Link to="/shop" className="bg-[#FF7A00] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#FF7A00]/90 transition-colors inline-block">
             Go Shopping
           </Link>
         </div>
@@ -55,15 +55,14 @@ export default function Checkout() {
       const order = await ordersApi.checkout({
         shippingAddress: { 
           street: formData.street, 
-          city: formData.district, // using district as city
-          state: formData.province, // using province as state
+          city: formData.district,
+          state: formData.province,
           postalCode: formData.postalCode, 
           country: 'RW' 
         },
         paymentMethod: formData.paymentMethod,
         guestEmail: user ? undefined : formData.email,
         guestPhone: user ? undefined : formData.phone,
-        // You can append instructions to the address if your backend supports it
       });
       
       await refreshCart();
@@ -80,7 +79,7 @@ export default function Checkout() {
   const total = subtotal + shippingCost;
 
   return (
-    <div className="min-h-screen bg-[#18181B] text-white pt-10 pb-24 selection:bg-[#FF7A00] selection:text-black">
+    <div className="min-h-screen bg-[#18181B] text-white pt-10 pb-24 selection:bg-[#FF7A00] selection:text-white">
       <div className="max-w-6xl mx-auto px-6">
         
         {/* Header */}
@@ -98,8 +97,8 @@ export default function Checkout() {
           {user ? 'EXPRESS CHECKOUT' : 'GUEST CHECKOUT — NO ACCOUNT REQUIRED'}
         </p>
 
-        {/* Progress Steps */}
-        <div className="flex items-center gap-4 mb-12 font-mono text-xs uppercase tracking-widest">
+        {/* Progress Steps (Hidden on tiny screens) */}
+        <div className="hidden sm:flex items-center gap-4 mb-12 font-mono text-xs uppercase tracking-widest">
           <div className="flex items-center gap-2 text-white">
             <span className="w-6 h-6 rounded-full border border-white flex items-center justify-center">1</span>
             SHIPPING
@@ -118,8 +117,8 @@ export default function Checkout() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           
-          {/* LEFT COLUMN - FORM */}
-          <div className="lg:col-span-2">
+          {/* LEFT COLUMN - FORM (Order 2 on mobile) */}
+          <div className="lg:col-span-2 order-2 lg:order-1">
             {error && <div className="bg-[#FF6B4A]/10 text-[#FF6B4A] p-4 rounded-xl mb-6 border border-[#FF6B4A]/20">{error}</div>}
 
             <form id="checkoutForm" onSubmit={handleSubmit} className="space-y-10">
@@ -190,7 +189,7 @@ export default function Checkout() {
                       <option value="">Select sector</option>
                       <option value="Remera">Remera</option>
                       <option value="Kimironko">Kimironko</option>
-                      <option value="Kimironko">Kagarama</option>
+                      <option value="Kagarama">Kagarama</option>
                     </select>
                   </div>
 
@@ -206,7 +205,7 @@ export default function Checkout() {
                 </div>
               </div>
 
-              {/* 2. PAYMENT METHOD (Hidden but linked for form submission) */}
+              {/* 2. PAYMENT METHOD */}
               <div className="pt-6">
                 <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Payment Method</label>
                 <select name="paymentMethod" value={formData.paymentMethod} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00]">
@@ -229,8 +228,8 @@ export default function Checkout() {
             </form>
           </div>
 
-          {/* RIGHT COLUMN - ORDER SUMMARY */}
-          <div className="lg:col-span-1">
+          {/* RIGHT COLUMN - ORDER SUMMARY (Order 1 on mobile) */}
+          <div className="lg:col-span-1 order-1 lg:order-2">
             <div className="bg-[#141318] border border-white/10 rounded-2xl p-6 sticky top-24">
               <h2 className="font-sora font-bold text-lg uppercase tracking-widest mb-6">Order Summary</h2>
               

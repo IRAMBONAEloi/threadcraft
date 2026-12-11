@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import CartDrawer from './CartDrawer';
 import { useAuth } from '../context/AuthContext';
+import { User } from 'lucide-react';
 
 export default function Navbar() {
   const { itemCount } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const { isAuthenticated, user } = useAuth(); // Removed 'logout' since we don't use it here anymore
+  const { isAuthenticated } = useAuth(); // Removed 'user' since we only need isAuthenticated here
 
   return (
     <nav className="sticky top-0 z-50 w-full bg-bg/80 border-b border-white/5 backdrop-blur-md">
@@ -36,7 +37,7 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Links */}
+        {/* Links (Hidden on mobile) */}
         <div className="hidden md:flex items-center gap-8 text-sm text-text-dim">
           <Link to="/" className="hover:text-white transition-colors">Drops</Link>
           <Link to="/shop" className="hover:text-white transition-colors">Shop</Link>
@@ -44,26 +45,28 @@ export default function Navbar() {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 md:gap-6">
           {isAuthenticated ? (
             <Link 
-              to={user?.role === 'OWNER' || user?.role === 'STAFF' ? '/admin' : '/account'} 
-              className="text-sm font-mono text-violet hover:text-white transition-colors"
+              to="/account" 
+              className="flex items-center gap-2 text-sm font-mono text-white hover:text-[#FF7A00] transition-colors"
             >
-              {user?.role === 'OWNER' || user?.role === 'STAFF' ? 'Dashboard' : 'My Account'}
+              <User size={18} />
+              <span className="hidden sm:block">My Account</span>
             </Link>
           ) : (
             <Link 
               to="/login" 
-              className="text-sm font-mono text-text-dim hover:text-white transition-colors"
+              className="flex items-center gap-2 text-sm font-mono text-[#A0A0A6] hover:text-white transition-colors"
             >
-              Sign In
+              <User size={18} />
+              <span className="hidden sm:block">Sign In</span>
             </Link>
           )}
           
           <button 
             onClick={() => setIsCartOpen(true)}
-            className="bg-white text-bg px-5 py-2 rounded-full font-mono text-xs font-bold uppercase tracking-widest hover:bg-gray-200 transition-colors"
+            className="bg-white text-black px-4 md:px-5 py-2 rounded-full font-mono text-xs font-bold uppercase tracking-widest hover:bg-gray-200 transition-colors"
           >
             Cart ({itemCount})
           </button>

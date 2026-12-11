@@ -11,7 +11,7 @@ export default function Shop() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Filter States (Initialize category from URL if it exists)
+  // Filter States
   const [selectedCategory, setSelectedCategory] = useState(categoryParam || 'All Products');
   const [priceRange, setPriceRange] = useState(65000);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
@@ -36,18 +36,12 @@ export default function Shop() {
 
   // Filter Logic
   const filteredProducts = products.filter(product => {
-    // Category Filter
     if (selectedCategory !== 'All Products' && product.category.name !== selectedCategory) return false;
-    
-    // Price Filter
     if (Number(product.basePrice) > priceRange) return false;
-    
-    // Size Filter
     if (selectedSize) {
       const hasSize = product.variants.some((v: any) => v.size === selectedSize);
       if (!hasSize) return false;
     }
-    
     return true;
   });
 
@@ -56,7 +50,7 @@ export default function Shop() {
     if (sortBy === 'price-low') return Number(a.basePrice) - Number(b.basePrice);
     if (sortBy === 'price-high') return Number(b.basePrice) - Number(a.basePrice);
     if (sortBy === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    return 0; // 'featured' = default order
+    return 0;
   });
 
   const categories = ['All Products', 'Graphic', 'Minimalist', 'Limited Drops'];
@@ -68,9 +62,9 @@ export default function Shop() {
     <div className="min-h-screen bg-[#18181B] text-white pt-20">
       
       {/* HERO SECTION */}
-      <div className="text-center py-20 border-b border-white/5">
+      <div className="text-center py-16 md:py-20 border-b border-white/5 px-6">
         <p className="font-mono text-[#A0A0A6] text-sm tracking-widest uppercase mb-4">SHOP</p>
-        <h1 className="font-sora font-extrabold text-6xl md:text-8xl tracking-tighter uppercase mb-4">
+        <h1 className="font-sora font-extrabold text-5xl md:text-7xl lg:text-8xl tracking-tighter uppercase mb-4 break-words">
           {selectedCategory === 'All Products' ? 'The collection' : selectedCategory}
         </h1>
         <p className="text-[#A0A0A6]">Streetwear, printed in small batches.</p>
