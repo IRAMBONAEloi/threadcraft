@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { authApi } from '../api/auth';
 
 interface User {
@@ -14,7 +14,6 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
   login: (email: string, password: string) => Promise<any>;
   verifyEmailOtp: (userId: string, code: string) => Promise<any>;
   register: (data: any) => Promise<any>;
@@ -25,49 +24,27 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
-  const [isLoading, setIsLoading] = useState(true);
-
-  // On app load, if a token exists, fetch the user profile
-  useEffect(() => {
-    async function loadUser() {
-      if (token) {
-        try {
-          const userData = await authApi.getMe();
-          setUser(userData);
-        } catch (error) {
-          // Token is invalid or expired, clear it
-          localStorage.removeItem('token');
-          setToken(null);
-        }
-      }
-      setIsLoading(false);
-    }
-    loadUser();
-  }, [token]);
+  // 1. INSTANT LOAD: Read directly from localStorage on first render
+  const [user, setUser] = useState<User | null>(() => {
+    const savedUser = localStorage.getItem('user');
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
+  
+  const [token, setToken] = useState<string | null>(() => {
+    return localStorage.getItem('token');
+  });
 
   async function login(email: string, password: string) {
     const result = await authApi.login(email, password);
+    if (result.requires2FA) return result;
+    if(!result.token) return result;
     
-    // If the account requires 2FA, we don't get a token yet
-    if (result.requires2FA) {
-      return result;
-    }
-
-    if(!result.token) {
-      return result;
-    }
-    
-    // Otherwise, save the token and user
     localStorage.setItem('token', result.token);
     localStorage.setItem('user', JSON.stringify(result.user));
     setToken(result.token);
     setUser(result.user);
-    
     return result;
   }
-
 
   async function verifyEmailOtp(userId: string, code: string){
     const result = await authApi.verifyEmailOtp(userId, code);
@@ -77,15 +54,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user);
     return result;
   }
-
-  /*async function verify2FA(userId: string, code: string) {
-    const result = await authApi.verify2FA(userId, code);
-    localStorage.setItem('token', result.token);
-    localStorage.setItem('user', JSON.stringify(result.user));
-    setToken(result.token);
-    setUser(result.user);
-    return result;
-  }*/
 
   async function register(data: any) {
     const result = await authApi.register(data);
@@ -97,36 +65,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    const isCustomer = user?.role === 'CUSTOMER';
     try {
       await authApi.logout();
+    }catch (error) {
+      console.error('Logout API failed:', error);
+    
     } finally {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       setToken(null);
       setUser(null);
+
+
+      if(isCustomer) {
+        window.location.href = '/';
+      }else {
+      window.location.href ='/admin/login';
+      }
     }
   }
   
   async function loginWithToken(token: string) {
-  localStorage.setItem('token', token);
-  try {
-    const user = await authApi.getMe();
-    localStorage.setItem('user', JSON.stringify(user));
-    setToken(token);
-    setUser(user);
-    return (user);
-  } catch (error) {
-    localStorage.removeItem('token');
-    throw error;
+    localStorage.setItem('token', token);
+    try {
+      const user = await authApi.getMe();
+      localStorage.setItem('user', JSON.stringify(user));
+      setToken(token);
+      setUser(user);
+      return user;
+    } catch (error) {
+      localStorage.removeItem('token');
+      throw error;
+    }
   }
-}
 
   return (
     <AuthContext.Provider value={{
       user,
       token,
       isAuthenticated: !!user,
-      isLoading,
       login,
       verifyEmailOtp,
       register,
@@ -136,8 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-
-  
 }
 
 export function useAuth() {

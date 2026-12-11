@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { Request, Response, NextFunction } from "express";
 import * as authService from '../services/auth.service';
 import {registerSchema, loginSchema} from '../schemas/auth.schema';
@@ -5,6 +6,7 @@ import {UnauthorizedError, ValidationError, BadRequestError} from '../utils/erro
 import {AuthRequest} from '../middleware/auth';
 import { signToken } from "../utils/jwt";
 import { prisma } from "../config/database";
+
 
 
 
@@ -68,6 +70,35 @@ export async function login (
             data: result,
         });
     } catch (error) {
+        next(error);
+    }
+}
+
+export async function adminLogin(
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    try{
+        const validation = loginSchema.safeParse(req.body);
+
+        if(!validation.success) {
+            const errors: Record<string, string[]> = {};
+            validation.error.issues.forEach((err)=> {
+                const path = err.path.join('.');
+                if (!errors[path]) errors[path] = []; 
+            });
+
+            throw new ValidationError('Validation failed', errors);
+        }
+
+        const result = await authService.adminLoginUser(validation.data);
+
+        res.status(200).json({
+            success: true,
+            data: result,
+        });
+    }catch (error) {
         next(error);
     }
 }
@@ -203,4 +234,38 @@ export async function verifyEmailOtp(
     } catch (error){
         next(error);
     }
+}
+
+export async function changePassword(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const userId = req.user?.id;
+
+    if (!userId) throw new UnauthorizedError('Not authenticated');
+    if (!currentPassword || !newPassword) throw new BadRequestError('Both fields are required');
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.passwordHash) throw new UnauthorizedError('User not found');
+
+    const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isValid) throw new UnauthorizedError('Incorrect current password');
+
+    const newHash = await bcrypt.hash(newPassword, 10);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { 
+        passwordHash: newHash,
+        tokenVersion: { increment: 1 } 
+      },
+    });
+
+    res.status(200).json({ success: true, message: 'Password updated successfully.' });
+  } catch (error) {
+    next(error);
+  }
 }

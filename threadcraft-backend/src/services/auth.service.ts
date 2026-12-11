@@ -1,45 +1,46 @@
-import {prisma} from '../config/database';
-import { hashPassword, comparePassword} from '../utils/password';
-import {signToken} from '../utils/jwt';
+import { prisma } from '../config/database';
+import { hashPassword, comparePassword } from '../utils/password';
+import { signToken } from '../utils/jwt';
 import { ConflictError, UnauthorizedError, NotFoundError } from '../utils/errors';
-import { RegisterInput, LoginInput} from '../schemas/auth.schema';
+import { RegisterInput, LoginInput } from '../schemas/auth.schema';
 import speakeasy from 'speakeasy';
 import QRcode from 'qrcode';
 import { sendVerificationEmail, sendOtpEmail } from './email.service';
-import  crypto  from 'crypto'; 
-
-
+import crypto from 'crypto';
+import { isOwnerEmail } from '../utils/ownerEmails';
 
 export async function registerUser(input: RegisterInput) {
     const existingUser = await prisma.user.findUnique({
-        where: {email: input.email},
+        where: { email: input.email },
     });
-
 
     if (existingUser) {
         throw new ConflictError('An account with this email already exists');
+    }
+
+    if (isOwnerEmail(input.email)) {
+        throw new ConflictError('This email is reserved for the store owner.');
     }
 
     const passwordHash = await hashPassword(input.password);
     const verificationToken = crypto.randomBytes(32).toString('hex');
 
     const user = await prisma.user.create({
-        data:{
-            email:input.email,
+        data: {
+            email: input.email,
             passwordHash,
             firstName: input.firstName,
             lastName: input.lastName,
             language: input.language,
-            role:'CUSTOMER',
-            emailVerificationToken: verificationToken,
-            emailVerified: false,
-            
+            role: 'CUSTOMER',
+            emailVerificationToken: null,
+            emailVerified: true,
         },
         select: {
             id: true,
             email: true,
             firstName: true,
-            lastName: true, 
+            lastName: true,
             role: true,
             language: true,
             createdAt: true,
@@ -47,33 +48,37 @@ export async function registerUser(input: RegisterInput) {
         },
     });
     await sendVerificationEmail(user.email, verificationToken, user.firstName).catch((err) =>
-    console.error('Failed to send verification email:', err)
-);
-return { user, token: null };
-
+        console.error('Failed to send verification email:', err)
+    );
+    return { user, token: null };
 }
 
-
 export async function loginUser(input: LoginInput, sessionId?: string) {
-    const user =  await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
         where: { email: input.email },
     });
 
-
-    if(!user){
+    if (!user) {
         throw new UnauthorizedError('Invalid email or password');
     }
 
-    if(!user.emailVerified) {
-        throw new UnauthorizedError('Please verify your email before logging in. Check your inbox');
+    // Block Admins from the Customer portal
+    if (user.role === 'STAFF' || user.role === 'OWNER') {
+        throw new UnauthorizedError('Admin accounts must log in through the Admin portal.');
     }
 
-    if(!user.passwordHash) {
-        throw new UnauthorizedError('This account uses Google Login.Please sign in with google.')
+    // Block deactivated users
+    if (!user.isActive) {
+        throw new UnauthorizedError('This account has been deactivated.');
     }
-    const isPasswordValid =  await comparePassword(input.password, user.passwordHash)
 
-    if(!isPasswordValid ) {
+    if (!user.passwordHash) {
+        throw new UnauthorizedError('This account uses Google Login. Please sign in with Google.');
+    }
+
+    const isPasswordValid = await comparePassword(input.password, user.passwordHash);
+
+    if (!isPasswordValid) {
         throw new UnauthorizedError('Invalid email or password');
     }
 
@@ -86,12 +91,10 @@ export async function loginUser(input: LoginInput, sessionId?: string) {
     const userLanguage = user.language;
     const userCreatedAt = user.createdAt;
 
-    if(sessionId){
+    if (sessionId) {
         const guestCart = await prisma.cart.findFirst({
-            where: { sessionId,
-                userId: null,
-             },
-             include: { items: true},
+            where: { sessionId, userId: null },
+            include: { items: true },
         });
 
         if (guestCart) {
@@ -100,13 +103,13 @@ export async function loginUser(input: LoginInput, sessionId?: string) {
                 include: { items: true },
             });
 
-            if(!userCart) {
+            if (!userCart) {
                 await prisma.cart.update({
                     where: { id: guestCart.id },
                     data: { userId, sessionId: null },
                 });
-            }else {
-                for ( const guestItem of guestCart.items) {
+            } else {
+                for (const guestItem of guestCart.items) {
                     const existingItem = userCart.items.find((i) => i.variantId === guestItem.variantId);
 
                     if (existingItem) {
@@ -114,10 +117,10 @@ export async function loginUser(input: LoginInput, sessionId?: string) {
                             where: { id: existingItem.id },
                             data: { quantity: existingItem.quantity + guestItem.quantity },
                         });
-                    } else{
+                    } else {
                         await prisma.cartItem.update({
                             where: { id: guestItem.id },
-                            data: { cartId: userCart.id},
+                            data: { cartId: userCart.id },
                         });
                     }
                 }
@@ -129,29 +132,11 @@ export async function loginUser(input: LoginInput, sessionId?: string) {
         }
     }
 
-   if (userRole === 'OWNER') {
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-
-
-    await prisma.user.update({
-        where: { id: userId },
-        data: { emailOtpCode: code, emailOtpExpiresAt: expiresAt },
-    });
-
-    await sendOtpEmail(userEmail, code).catch((err) =>
-    console.error('Failed to send OTP email:', err)
-);
- return { requires2FA: true, userId };
-   }
-  
-
     const token = signToken({
         userId,
         role: userRole,
         tokenVersion: userTokenVersion,
     });
-
 
     const safeUser = {
         id: userId,
@@ -164,9 +149,10 @@ export async function loginUser(input: LoginInput, sessionId?: string) {
     };
     return { user: safeUser, token };
 }
-export async function getUserById (userId: string){
+
+export async function getUserById(userId: string) {
     const user = await prisma.user.findUnique({
-        where: {id: userId},
+        where: { id: userId },
         select: {
             id: true,
             email: true,
@@ -178,53 +164,43 @@ export async function getUserById (userId: string){
         },
     });
 
-
-    if(!user){
+    if (!user) {
         throw new NotFoundError('Sorry, User not found');
     }
     return user;
 }
 
-
-
-export async function logoutUser (userId: string) {
+export async function logoutUser(userId: string) {
     await prisma.user.update({
         where: { id: userId },
-        data: { tokenVersion: { increment: 1} },
+        data: { tokenVersion: { increment: 1 } },
     });
 }
 
-
-
-export async function  generate2FASecret(userId: string) {
-    const user = await prisma.user.findUnique({where: {id: userId}});
-    if(!user) throw new NotFoundError('User not found');
+export async function generate2FASecret(userId: string) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundError('User not found');
 
     const secret = speakeasy.generateSecret({
-        name: `ThreadCraft (${user.email})` ,
-        issuer: 'ThreadCraft',
+        name: `GURAfaster (${user.email})`,
+        issuer: 'GURAfaster',
     });
-
 
     await prisma.user.update({
-        where: {id: userId},
-        data: {twoFactorSecret: secret.base32},
+        where: { id: userId },
+        data: { twoFactorSecret: secret.base32 },
     });
-
 
     const qrCodeUrl = await QRcode.toDataURL(secret.otpauth_url as string);
     return { secret: secret.base32, qrCodeUrl };
 }
 
-
 export async function verify2FALogin(userId: string, code: string, sessionId?: string) {
-    const user = await prisma.user.findUnique({where: {id: userId}});
+    const user = await prisma.user.findUnique({ where: { id: userId } });
 
-    if(!user || !user.twoFactorSecret) {
+    if (!user || !user.twoFactorSecret) {
         throw new UnauthorizedError('2FA is not set up for this account');
-
     }
-
 
     const verified = speakeasy.totp.verify({
         secret: user.twoFactorSecret,
@@ -233,54 +209,51 @@ export async function verify2FALogin(userId: string, code: string, sessionId?: s
         window: 1,
     });
 
-
     if (!verified) {
         throw new UnauthorizedError('Invalid 2FA code');
     }
 
-    if(sessionId){
-        const guestCart =  await prisma.cart.findFirst({
+    if (sessionId) {
+        const guestCart = await prisma.cart.findFirst({
             where: { sessionId, userId: null },
             include: { items: true },
         });
 
-        if(guestCart){
+        if (guestCart) {
             let userCart = await prisma.cart.findFirst({
                 where: { userId: user.id },
                 include: { items: true },
             });
 
-            if(!userCart) {
+            if (!userCart) {
                 await prisma.cart.update({
                     where: { id: guestCart.id },
                     data: { userId: user.id, sessionId: null },
                 });
-            } else{
-                for ( const guestItem of guestCart.items) {
+            } else {
+                for (const guestItem of guestCart.items) {
                     const existingItem = userCart.items.find(
                         (i) => i.variantId === guestItem.variantId);
 
-                        if (existingItem){
-                            await prisma.cartItem.update({
-                                where: { id: existingItem.id },
-                                data: { quantity: existingItem.quantity + guestItem.quantity},
-                            });
-                        } else {
-                            await prisma.cartItem.update({
-                                where: { id: guestItem.id },
-                                data: { cartId: userCart.id },
-                            });
-                        }
+                    if (existingItem) {
+                        await prisma.cartItem.update({
+                            where: { id: existingItem.id },
+                            data: { quantity: existingItem.quantity + guestItem.quantity },
+                        });
+                    } else {
+                        await prisma.cartItem.update({
+                            where: { id: guestItem.id },
+                            data: { cartId: userCart.id },
+                        });
+                    }
                 }
 
                 await prisma.cart.delete({
-                    where: { id: guestCart.id}
+                    where: { id: guestCart.id }
                 });
             }
         }
     }
-
-    
 }
 
 export async function verifyEmailOtp(userId: string, code: string, sessionId?: string) {
@@ -303,7 +276,6 @@ export async function verifyEmailOtp(userId: string, code: string, sessionId?: s
         data: { emailOtpCode: null, emailOtpExpiresAt: null },
     });
 
-    // Cart merge logic (same as loginUser)
     if (sessionId) {
         const guestCart = await prisma.cart.findFirst({
             where: { sessionId, userId: null },
@@ -360,6 +332,67 @@ export async function verifyEmailOtp(userId: string, code: string, sessionId?: s
         language: user.language,
         createdAt: user.createdAt,
     };
+
+    return { user: safeUser, token };
+}
+
+export async function adminLoginUser(input: LoginInput) {
+    const user = await prisma.user.findUnique({ where: { email: input.email } });
+
+    if (!user || !user.passwordHash) {
+        throw new UnauthorizedError('Invalid credentials');
+    }
+
+    // Block deactivated users
+    if (!user.isActive) {
+        throw new UnauthorizedError('This account has been deactivated.');
+    }
+
+    const isPasswordValid = await comparePassword(input.password, user.passwordHash);
+
+    if (!isPasswordValid) {
+        throw new UnauthorizedError('Invalid credentials');
+    }
+
+    // Block customers from Admin portal
+    if (user.role === 'CUSTOMER') {
+        throw new UnauthorizedError('Access denied. This login is for staff and owners only.');
+    }
+
+    if (user.role === 'OWNER' && !isOwnerEmail(input.email)) {
+        throw new UnauthorizedError('This account is not authorized for owner access');
+    }
+
+    const safeUser = {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        language: user.language,
+        createdAt: user.createdAt,
+    };
+
+    const token = signToken({
+        userId: user.id,
+        role: user.role,
+        tokenVersion: user.tokenVersion,
+    });
+
+    if (user.role === 'OWNER') {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { emailOtpCode: code, emailOtpExpiresAt: expiresAt },
+        });
+        await sendOtpEmail(user.email, code).catch((err) =>
+            console.error('Failed to send OTP email:', err)
+        );
+
+        return { requires2FA: true, userId: user.id };
+    }
 
     return { user: safeUser, token };
 }

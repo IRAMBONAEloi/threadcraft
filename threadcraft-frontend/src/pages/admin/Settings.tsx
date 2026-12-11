@@ -1,118 +1,102 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { authApi } from '../../api/auth';
+import { useNavigate } from 'react-router-dom';
 
-export default function AdminSettings() {
-  const { user } = useAuth();
-  const [qrCode, setQrCode] = useState<string | null>(null);
-  const [secret, setSecret] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+export default function Settings() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  async function handleGenerate() {
-    setIsLoading(true);
-    setError('');
-    try {
-      const response = await apiClient.post('/auth/2fa/setup');
-      setQrCode(response.data.data.qrCodeUrl);
-      setSecret(response.data.data.secret);
-    } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to generate 2FA secret');
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  async function handleVerify(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setIsLoading(true);
     setError('');
+    setSuccess('');
+    setLoading(true);
+
     try {
-      await apiClient.post('/auth/2fa/verify', { userId: user?.id, code });
-      setSuccess('2FA has been successfully enabled!');
-      setQrCode(null);
-      setSecret(null);
-      setCode('');
+      await authApi.changePassword({ currentPassword, newPassword });
+      setSuccess('Password updated successfully! Logging you out...');
+      
+      setTimeout(async () => {
+        await logout();
+        navigate('/admin/login');
+      }, 2000);
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Invalid code. Please try again.');
+      setError(err.response?.data?.error?.message || 'Failed to update password');
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-bg pt-20 px-6">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-[#18181B] pt-24 px-6 pb-12 relative overflow-hidden">
+      
+      <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#8B6BFF]/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+      <div className="max-w-2xl mx-auto relative z-10">
         
-        <Link to="/admin" className="text-text-dim text-sm hover:text-white mb-2 block">
-          ← Back to Dashboard
-        </Link>
-        <h1 className="font-sora font-bold text-3xl text-white mb-8">Settings</h1>
-
-        <div className="bg-card p-8 rounded-2xl border border-white/5">
-          <h2 className="font-sora font-bold text-xl text-white mb-2">Two-Factor Authentication</h2>
-          <p className="text-text-dim text-sm mb-6">
-            Protect your owner account with an extra layer of security. Once enabled, you'll need a 6-digit code from your authenticator app to log in.
-          </p>
-
-          {error && (
-            <div className="bg-red-500/10 text-red-400 p-3 rounded-lg mb-4 text-sm">{error}</div>
-          )}
-
-          {success && (
-            <div className="bg-mint/10 text-mint p-3 rounded-lg mb-4 text-sm">{success}</div>
-          )}
-
-          {!qrCode && !success && (
-            <button
-              onClick={handleGenerate}
-              disabled={isLoading}
-              className="bg-violet hover:bg-violet/90 text-white font-bold py-3 px-6 rounded-lg transition-colors"
-            >
-              {isLoading ? 'Generating...' : 'Enable 2FA'}
-            </button>
-          )}
-
-          {qrCode && (
-            <div className="space-y-4">
-              <p className="text-white font-semibold">1. Scan this QR code with Google Authenticator:</p>
-              <div className="bg-white p-4 rounded-xl inline-block">
-                <img src={qrCode} alt="2FA QR Code" className="w-48 h-48" />
-              </div>
-
-              <p className="text-white font-semibold">2. Or enter this secret manually:</p>
-              <div className="bg-bg p-3 rounded-lg font-mono text-sm text-mint break-all">
-                {secret}
-              </div>
-
-              <form onSubmit={handleVerify} className="pt-4 border-t border-white/10">
-                <p className="text-white font-semibold mb-3">3. Enter the 6-digit code from your app to confirm:</p>
-                <div className="flex gap-3">
-                  <input
-                    type="text"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    required
-                    maxLength={6}
-                    placeholder="000000"
-                    className="flex-1 bg-bg border border-white/10 rounded-lg p-3 text-white text-center text-xl tracking-widest outline-none focus:border-violet"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="bg-mint hover:bg-mint/90 text-bg font-bold py-3 px-6 rounded-lg transition-colors"
-                  >
-                    {isLoading ? '...' : 'Confirm'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
+        <div className="mb-10">
+          <h1 className="font-sora font-bold text-3xl text-white">Settings & Security</h1>
+          <p className="text-[#A0A0A6] mt-1">Manage your account credentials</p>
         </div>
 
+        <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl shadow-black/40 p-8">
+          
+          <div className="mb-8 border-b border-white/10 pb-6">
+            <h2 className="text-white font-bold text-xl mb-1">{user?.firstName} {user?.lastName}</h2>
+            <p className="text-[#A0A0A6] font-mono text-sm">{user?.email}</p>
+            <span className="inline-block mt-3 text-[10px] font-mono uppercase tracking-widest bg-[#8B6BFF]/20 text-[#8B6BFF] px-2.5 py-1 rounded-md border border-[#8B6BFF]/30">
+              {user?.role}
+            </span>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <h3 className="text-white font-bold text-lg mb-4">Change Password</h3>
+            
+            {error && <div className="bg-[#FF6B4A]/10 text-[#FF6B4A] p-3 rounded-xl text-sm border border-[#FF6B4A]/20">{error}</div>}
+            {success && <div className="bg-[#3EE3A6]/10 text-[#3EE3A6] p-3 rounded-xl text-sm border border-[#3EE3A6]/20">{success}</div>}
+
+            <div>
+              <label className="block text-sm text-[#A0A0A6] mb-2">Current Password</label>
+              <input 
+                type="password" 
+                value={currentPassword} 
+                onChange={e => setCurrentPassword(e.target.value)} 
+                required 
+                className="w-full bg-[#141318] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-[#3EE3A6]" 
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm text-[#A0A0A6] mb-2">New Password</label>
+              <input 
+                type="password" 
+                value={newPassword} 
+                onChange={e => setNewPassword(e.target.value)} 
+                required 
+                minLength={8}
+                className="w-full bg-[#141318] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-[#3EE3A6]" 
+              />
+              <p className="text-xs text-[#6C6C74] mt-2">Must be at least 8 characters long.</p>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 mt-6">
+              <button 
+                type="submit" 
+                disabled={loading}
+                className="bg-white text-black px-8 py-3 rounded-xl font-bold text-sm hover:bg-gray-200 transition-colors disabled:opacity-50"
+              >
+                {loading ? 'Updating...' : 'Update Password'}
+              </button>
+            </div>
+          </form>
+
+        </div>
       </div>
     </div>
   );

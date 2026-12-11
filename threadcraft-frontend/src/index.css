@@ -1,28 +1,54 @@
 @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Oswald:wght@500;700&display=swap');
 
 @import "tailwindcss";
 
-
 @theme {
+  /* Backgrounds */
   --color-bg: #18181B;
-  --color-card: #1F1F22;
-  --color-violet: #8B6BFF;
+  --color-card: rgba(255, 255, 255, 0.05); /* Glassmorphism base */
+  
+  /* Brand Colors */
+  --color-violet: #FF7A00;
   --color-coral: #FF6B4A;
-  --color-mint: #3EE3A6;
+  --color-mint: #FF7A00;
+  --color-brand: #0F172A;
+  --color-accent: #3B82F6;
+
+  /* Text Colors */
   --color-text: #F2F2F3;
   --color-text-dim: #A0A0A6;
   --color-text-faint: #6C6C74;
 
-
-
+  /* Fonts */
   --font-sora: "Sora", sans-serif;
   --font-inter: "Inter", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+  --font-street: "Oswald", sans-serif;
 }
 
-body{
-  background-color: #18181B;
-  color: #F2F2F2;
-  font-family: 'Inter', sans-serif;
+@keyframes slide-in-right{
+  from{ transform: translateX(100%);}
+  to { transform: translateX(0); }
+}
+
+.animate-slide-in-right{
+  animation: slide-in-right 0.3s erase-out forwards;
+}
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-inter);
   -webkit-font-smoothing: antialiased;
+  /* This ensures the background stays dark even if the page is taller than the screen */
+  min-height: 100vh;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar{
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
 }

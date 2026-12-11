@@ -154,6 +154,15 @@ export async function checkout(
             },
         });
 
+        await tx.orderStatusHistory.create({
+            data: {
+                orderId: order.id,
+                status: 'PENDING',
+                paymentStatus: order.paymentStatus,
+                note: 'Order placed successfully. Awaiting confirmation.',
+            },
+        });
+
 
 
         for (const item of cart.items) {
@@ -310,6 +319,9 @@ export async function checkout(
                         include: {
                             design: { select: { name: true, images: true } },
                         },
+                    },
+                    statusHistory: {
+                        orderBy: { createdAt: 'asc'},
                     },
                 },
                 orderBy: { createdAt: 'desc'},

@@ -33,4 +33,9 @@ export const authApi = {
         const response = await apiClient.post(`/auth/verify-email-otp`,{userId, code });
         return response.data.data;
     },
+
+    changePassword: async (data: { currentPassword: string,   newPassword:  string }) => {
+        const response = await apiClient.post('/auth/change-password', data);
+        return response.data;
+  }
 };

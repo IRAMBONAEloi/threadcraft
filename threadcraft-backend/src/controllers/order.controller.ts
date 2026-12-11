@@ -72,7 +72,7 @@ export async function getOrder (
 ): Promise<void> {
     try {
         if (!req.user) {
-            throw new Error ('uUser not authenticated');
+            throw new Error ('User not authenticated');
         }
 
 

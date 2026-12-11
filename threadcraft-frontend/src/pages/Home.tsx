@@ -3,7 +3,7 @@ import { productsApi } from '../api/products';
 import ProductCard from '../components/ProductCard';
 import HighlightText from '../components/HighlightText';
 import TeeViewer from '../components/TeeViewer';
-//import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 export default function Home() {
   const [products, setProducts] = useState<any[]>([]);
@@ -70,7 +70,7 @@ export default function Home() {
             </p>
             <h1 className="font-sora font-extrabold text-5xl md:text-7xl mb-6 text-white">
               Wear the <br />
-              <HighlightText color="#8B6BFF">next drop</HighlightText> <br />
+              <HighlightText color="#FF7A00">next drop</HighlightText> <br />
               first.
             </h1>
             <p className="text-text-dim max-w-md mx-auto lg:mx-0 mb-10 text-lg">
@@ -78,9 +78,13 @@ export default function Home() {
             </p>
             
             <div className="flex items-center justify-center lg:justify-start gap-4">
-              <button className="bg-white text-bg px-8 py-4 rounded-full font-mono text-sm font-bold uppercase tracking-widest hover:bg-gray-200 transition-colors">
+              <Link 
+                to="/shop?category=Limited Drops"
+                className="bg-[#FF7A00] text-bg px-8 py-4 rounded-full font-bold uppercase tracking-widest text-sm hover:bg-[#FF7A00]/50 transition-colors inline-block text-center"
+                
+                >
                 Shop the Drop
-              </button>
+              </Link>
             </div>
           </div>
 
@@ -96,8 +100,8 @@ export default function Home() {
                   heroProducts[heroIndex]?.variants[0]?.color.toLowerCase() === 'bone' ? '#F3F1FA' : 
                   heroProducts[heroIndex]?.variants[0]?.color.toLowerCase() === 'violet' ? '#8B6BFF' : 
                   heroProducts[heroIndex]?.variants[0]?.color.toLowerCase() === 'coral' ? '#FF6B4A' : 
-                  heroProducts[heroIndex]?.variants[0]?.color.toLowerCase() === 'mint' ? '#3EE3A6' : 
-                  '#3EE3A6'
+                  heroProducts[heroIndex]?.variants[0]?.color.toLowerCase() === 'mint' ? '#FF7A00' : 
+                  '#FF7A00'
                 } 
               />
             )}

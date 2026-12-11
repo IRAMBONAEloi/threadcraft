@@ -18,8 +18,8 @@ export const registerSchema = z.object({
         .trim(),
     lastName: z
         .string()
-        .min(1, 'Lat name is required')
-        .max(50, 'Lat name is too long')
+        .min(1, 'Last name is required')
+        .max(50, 'Last name is too long')
         .trim(),
     language: z
         .enum(['en', 'rw'])

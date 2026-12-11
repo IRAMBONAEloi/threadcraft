@@ -18,12 +18,15 @@ router.post('/2fa/setup', authenticate, authController.setup2FA);
 router.post('/2fa/verify',authController.verifyEmailOtp);
 router.post('/logout', authenticate, authController.logout);
 router.post('/verify-email-otp', authController.verifyEmailOtp);
-
+router.post('/admin-login', authController.adminLogin);
+router.post('/change-password', authenticate, authController.changePassword);
 router.get(
     '/google',
     passport.authenticate('google', { scope: ['profile', 'email'], 
-        session: false
-    })
+        session: false,
+        failureRedirect: `${process.env.FRONTEND_URL}/login?error=google_blocked`
+    }),
+    authController.googleCallback
 );
 
 
@@ -32,7 +35,7 @@ router.get(
 
 router.get(
     '/google/callback',
-     passport.authenticate('google', {session: false, failureRedirect: '/login'}),
+     passport.authenticate('google', {session: false, failureRedirect:`${process.env.FRONTEND_URL}/login?error=google_blocked`}),
     authController.googleCallback
 );
 

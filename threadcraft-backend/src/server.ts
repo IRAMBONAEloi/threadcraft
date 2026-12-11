@@ -11,6 +11,10 @@ import cartRoutes from './routes/cart.routes';
 import orderRoutes from './routes/order.routes';
 import adminRoutes from './routes/admin.routes';
 import passport from './config/passport';
+import staffRoutes from './routes/staff.routes';
+import adminOrderRoutes from './routes/adminOrder.routes';
+import stockRoutes from './routes/stock.routes';
+import adminProductRoutes from './routes/adminProduct.routes';
 
 
 dotenv.config();
@@ -44,7 +48,7 @@ app.use(express.urlencoded({ extended: true}));
 app.get('/', (req: Request, res: Response)=>{
     console.log(`${req.method} ${req.url}`);
     res.json({
-        message:'Threadcraft API/server is running',
+        message:'GURAfaster  API/server is running',
         timestamp:new Date().toISOString()
     });
 });
@@ -69,10 +73,13 @@ app.get('/api/health',(req :  Request, res:Response)=>{
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
-app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin/staff', staffRoutes);
+app.use('/api/admin/orders', adminOrderRoutes);
+app.use('/api/admin/stock', stockRoutes);
+app.use('/api/admin/products', adminProductRoutes);
 
 //ERROR HANDLING
 

@@ -7,14 +7,14 @@ export async function sendVerificationEmail(to: string, token: string, firstName
   const verifyLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
   
   await resend.emails.send({
-    from: `ThreadCraft <${fromEmail}>`,
+    from: `GURAfaster <${fromEmail}>`,
     to,
-    subject: 'Welcome to ThreadCraft — Verify Your Email',
+    subject: 'Welcome to GURAfaster — Verify Your Email',
     html: `
       <div style="font-family: Inter, sans-serif; background: #18181B; color: #F2F2F3; padding: 40px; border-radius: 16px; max-width: 500px; margin: auto;">
-        <h1 style="color: #8B6BFF;">Welcome to ThreadCraft</h1>
+        <h1 style="color: #8B6BFF;">Welcome to GURAfaster</h1>
         <p>Hi ${firstName},</p>
-        <p>Thanks for joining ThreadCraft. Please verify your email to activate your account.</p>
+        <p>Thanks for joining GURAfaster. Please verify your email to activate your account.</p>
         <a href="${verifyLink}" style="display: inline-block; background: #8B6BFF; color: white; padding: 14px 24px; border-radius: 8px; text-decoration: none; margin: 20px 0;">
           Verify Email
         </a>
@@ -26,13 +26,13 @@ export async function sendVerificationEmail(to: string, token: string, firstName
 
 export async function sendOtpEmail(to: string, code: string) {
   await resend.emails.send({
-    from: `ThreadCraft <${fromEmail}>`,
+    from: `GURAfaster <${fromEmail}>`,
     to,
-    subject: 'Your ThreadCraft Login Code',
+    subject: 'Your GURAfaster Login Code',
     html: `
       <div style="font-family: Inter, sans-serif; background: #18181B; color: #F2F2F3; padding: 40px; border-radius: 16px; max-width: 500px; margin: auto; text-align: center;">
         <h1 style="color: #8B6BFF;">Your Login Code</h1>
-        <p>Use this code to log in to ThreadCraft:</p>
+        <p>Use this code to log in to GURAfaster:</p>
         <div style="background: #1F1F22; padding: 20px; border-radius: 12px; margin: 20px 0; font-size: 36px; letter-spacing: 8px; font-family: monospace; color: #3EE3A6;">
           ${code}
         </div>

@@ -76,3 +76,24 @@ export function requireRole (...allowedRoles: string[]){
         next();
     };
 }
+
+
+export function requireOwner(req: AuthRequest, res: Response, next: NextFunction) {
+    if (!req.user || req.user.role !== 'OWNER'){
+        return res.status(403).json({
+            success: false,
+            error: {
+                message: 'Access denied', code: 403
+            }
+        });
+    }
+    next();
+}
+
+
+export function requireAdmin(req: AuthRequest, res: Response, next: NextFunction) {
+    if (!req.user || (req.user.role !== 'OWNER' && req.user.role !== 'STAFF')) {
+        return res.status(403).json({ success: false, error: { message: 'Access denied. Admins only.' } });
+    }
+    next();
+}

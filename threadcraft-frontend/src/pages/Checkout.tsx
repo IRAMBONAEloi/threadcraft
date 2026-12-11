@@ -1,28 +1,47 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { ordersApi } from '../api/orders';
+import { Lock, ChevronLeft, CheckCircle2 } from 'lucide-react';
 
 export default function Checkout() {
   const { cart, refreshCart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [street, setStreet] = useState('');
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
-  const [postalCode] = useState('00000');
-  const [guestEmail, setGuestEmail] = useState('');
-  const [guestPhone, setGuestPhone] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('MOMO');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Form State matching the screenshot
+  const [formData, setFormData] = useState({
+    email: user?.email || '',
+    name: user ? `${user.firstName} ${user.lastName}` : '',
+    phone: '',
+    street: '',
+    apt: '',
+    province: '',
+    district: '',
+    sector: '',
+    instructions: '',
+    country: 'Rwanda',
+    paymentMethod: 'MOMO',
+    postalCode: '00000' // Hidden default
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="min-h-screen bg-bg flex items-center justify-center text-text-dim">
-        <p>Your cart is empty. <a href="/" className="text-violet hover:underline">Go shopping</a></p>
+      <div className="min-h-screen bg-[#18181B] flex items-center justify-center text-white">
+        <div className="text-center">
+          <h2 className="text-2xl font-sora font-bold mb-4">Your cart is empty</h2>
+          <Link to="/shop" className="bg-white text-black px-6 py-2.5 rounded-xl font-bold hover:bg-gray-200 transition-colors inline-block">
+            Go Shopping
+          </Link>
+        </div>
       </div>
     );
   }
@@ -34,16 +53,20 @@ export default function Checkout() {
 
     try {
       const order = await ordersApi.checkout({
-        shippingAddress: { street, city, state, postalCode, country: 'RW' },
-        paymentMethod,
-        guestEmail: user ? undefined : guestEmail,
-        guestPhone: user ? undefined : guestPhone,
+        shippingAddress: { 
+          street: formData.street, 
+          city: formData.district, // using district as city
+          state: formData.province, // using province as state
+          postalCode: formData.postalCode, 
+          country: 'RW' 
+        },
+        paymentMethod: formData.paymentMethod,
+        guestEmail: user ? undefined : formData.email,
+        guestPhone: user ? undefined : formData.phone,
+        // You can append instructions to the address if your backend supports it
       });
       
-      // Refresh cart to show it's empty
       await refreshCart();
-      
-      // Redirect to a success page (we'll build it next)
       navigate('/order-success', { state: { order } });
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Checkout failed');
@@ -51,81 +74,226 @@ export default function Checkout() {
       setIsSubmitting(false);
     }
   }
-return (
-  <div className="min-h-[calc(100vh-100px)] bg-bg px-6 py-10 flex items-center">
-    <div className="max-w-4xl mx-auto w-full">
 
-      <h1 className="font-sora font-bold text-4xl mb-8">Checkout</h1>
+  const shippingCost = 2000;
+  const subtotal = Number(cart.subtotal);
+  const total = subtotal + shippingCost;
 
-      {error && (
-        <div className="bg-red-500/10 text-red-400 p-4 rounded-lg mb-6 text-sm">
-          {error}
+  return (
+    <div className="min-h-screen bg-[#18181B] text-white pt-10 pb-24 selection:bg-[#FF7A00] selection:text-black">
+      <div className="max-w-6xl mx-auto px-6">
+        
+        {/* Header */}
+        <div className="flex justify-between items-center mb-10">
+          <Link to="/shop" className="flex items-center gap-2 text-sm font-mono text-[#A0A0A6] hover:text-white transition-colors">
+            <ChevronLeft size={16} /> BACK TO BAG
+          </Link>
+          <div className="flex items-center gap-2 text-xs font-mono text-[#A0A0A6]">
+            <Lock size={14} /> SECURE CHECKOUT
+          </div>
         </div>
-      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
+        <h1 className="font-sora font-extrabold text-5xl md:text-7xl tracking-tighter uppercase mb-2">Checkout</h1>
+        <p className="font-mono text-[#A0A0A6] mb-6 text-sm tracking-widest uppercase">
+          {user ? 'EXPRESS CHECKOUT' : 'GUEST CHECKOUT — NO ACCOUNT REQUIRED'}
+        </p>
 
-        {/* Left: form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {!user && (
-            <>
-              <input type="email" placeholder="Email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} required className="w-full bg-card border border-white/10 rounded-lg p-3 text-white outline-none focus:border-violet" />
-              <input type="tel" placeholder="Phone (e.g. +250788000000)" value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} required className="w-full bg-card border border-white/10 rounded-lg p-3 text-white outline-none focus:border-violet" />
-            </>
-          )}
-
-          <input type="text" placeholder="Street Address" value={street} onChange={(e) => setStreet(e.target.value)} required className="w-full bg-card border border-white/10 rounded-lg p-3 text-white outline-none focus:border-violet" />
-          <div className="grid grid-cols-2 gap-4">
-            <input type="text" placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} required className="w-full bg-card border border-white/10 rounded-lg p-3 text-white outline-none focus:border-violet" />
-            <input type="text" placeholder="State/Province" value={state} onChange={(e) => setState(e.target.value)} required className="w-full bg-card border border-white/10 rounded-lg p-3 text-white outline-none focus:border-violet" />
+        {/* Progress Steps */}
+        <div className="flex items-center gap-4 mb-12 font-mono text-xs uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-white">
+            <span className="w-6 h-6 rounded-full border border-white flex items-center justify-center">1</span>
+            SHIPPING
           </div>
-
-          <div className="pt-4">
-            <label className="block text-sm text-text-dim mb-2">Payment Method</label>
-            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full bg-card border border-white/10 rounded-lg p-3 text-white outline-none focus:border-violet">
-              <option value="MOMO">MTN Mobile Money</option>
-              <option value="AIRTEL_MONEY">Airtel Money</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="CASH">Cash on Delivery</option>
-            </select>
+          <div className="w-12 h-px bg-white/20"></div>
+          <div className="flex items-center gap-2 text-[#6C6C74]">
+            <span className="w-6 h-6 rounded-full border border-[#6C6C74] flex items-center justify-center">2</span>
+            METHOD
           </div>
+          <div className="w-12 h-px bg-white/20"></div>
+          <div className="flex items-center gap-2 text-[#6C6C74]">
+            <span className="w-6 h-6 rounded-full border border-[#6C6C74] flex items-center justify-center">3</span>
+            PAYMENT
+          </div>
+        </div>
 
-          <button type="submit" disabled={isSubmitting} className="w-full bg-violet hover:bg-violet/90 disabled:bg-gray-800 text-white font-bold py-3 rounded-xl transition-colors mt-6">
-            {isSubmitting ? 'Placing Order...' : 'Place Order'}
-          </button>
-        </form>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+          
+          {/* LEFT COLUMN - FORM */}
+          <div className="lg:col-span-2">
+            {error && <div className="bg-[#FF6B4A]/10 text-[#FF6B4A] p-4 rounded-xl mb-6 border border-[#FF6B4A]/20">{error}</div>}
 
-        {/* Right: order summary */}
-        <div className="bg-card p-5 rounded-2xl border border-white/5 h-fit">
-          <h2 className="font-sora font-bold text-xl mb-6">Order Summary</h2>
-          <div className="space-y-4 mb-6">
-            {cart.items.map((item) => (
-              <div key={item.id} className="flex justify-between text-sm">
-                <span className="text-text-dim">{item.quantity}x {item.variant.design.name} ({item.variant.size})</span>
-                <span className="font-mono text-white">{(Number(item.unitPrice) * item.quantity).toLocaleString()} RWF</span>
+            <form id="checkoutForm" onSubmit={handleSubmit} className="space-y-10">
+              
+              {/* 1. CONTACT & SHIPPING */}
+              <div>
+                <div className="flex items-center justify-between mb-6 pb-2 border-b border-white/10">
+                  <div className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full bg-white text-black flex items-center justify-center text-xs font-bold">1</div>
+                    <h2 className="font-sora font-bold text-lg uppercase tracking-wide">Contact & Shipping</h2>
+                  </div>
+                  <span className="text-xs font-mono text-[#6C6C74]">IN PROGRESS</span>
+                </div>
+
+                <div className="space-y-5">
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Email *</label>
+                    <input required type="email" name="email" value={formData.email} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00]" placeholder="you@example.com" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Customer Name *</label>
+                    <input required type="text" name="name" value={formData.name} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00]" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Phone Number *</label>
+                    <input required type="tel" name="phone" value={formData.phone} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00]" placeholder="+250 788 000 000" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Street Address / Plot Number *</label>
+                    <input required type="text" name="street" value={formData.street} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00]" placeholder="e.g., KG 11 Ave, KK 9 St" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Apt, Suite, Sector (Optional)</label>
+                    <input type="text" name="apt" value={formData.apt} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00]" />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                      <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Province *</label>
+                      <select required name="province" value={formData.province} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00] appearance-none">
+                        <option value="">Select province</option>
+                        <option value="Kigali">Kigali</option>
+                        <option value="Northern">Northern</option>
+                        <option value="Southern">Southern</option>
+                        <option value="Eastern">Eastern</option>
+                        <option value="Western">Western</option>
+                      </select>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">District *</label>
+                      <select required name="district" value={formData.district} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00] appearance-none">
+                        <option value="">Select district</option>
+                        <option value="Gasabo">Gasabo</option>
+                        <option value="Kicukiro">Kicukiro</option>
+                        <option value="Nyarugenge">Nyarugenge</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Sector *</label>
+                    <select required name="sector" value={formData.sector} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00] appearance-none">
+                      <option value="">Select sector</option>
+                      <option value="Remera">Remera</option>
+                      <option value="Kimironko">Kimironko</option>
+                      <option value="Kimironko">Kagarama</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Delivery Instructions (Optional)</label>
+                    <textarea name="instructions" value={formData.instructions} onChange={handleChange} rows={3} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00] resize-none" placeholder="e.g., Near the MTN service center"></textarea>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Country</label>
+                    <input disabled type="text" value="Rwanda" className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-[#6C6C74] outline-none" />
+                  </div>
+                </div>
               </div>
-            ))}
+
+              {/* 2. PAYMENT METHOD (Hidden but linked for form submission) */}
+              <div className="pt-6">
+                <label className="block text-xs font-mono text-[#A0A0A6] mb-2 uppercase">Payment Method</label>
+                <select name="paymentMethod" value={formData.paymentMethod} onChange={handleChange} className="w-full bg-[#141318] border border-white/10 rounded-xl p-3.5 text-white outline-none focus:border-[#FF7A00]">
+                  <option value="MOMO">MTN Mobile Money</option>
+                  <option value="AIRTEL_MONEY">Airtel Money</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="CASH">Cash on Delivery</option>
+                </select>
+              </div>
+
+              <button 
+                type="submit" 
+                form="checkoutForm"
+                disabled={isSubmitting}
+                className="w-full bg-white text-black font-extrabold uppercase tracking-widest text-sm py-4 rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-50 mt-4"
+              >
+                {isSubmitting ? 'Processing...' : 'Continue to Shipping'}
+              </button>
+
+            </form>
           </div>
-                   <div className="space-y-3 border-t border-white/10 pt-4 mb-4">
-            <div className="flex justify-between text-sm text-text-dim">
-              <span>Subtotal</span>
-              <span className="font-mono">{Number(cart.subtotal).toLocaleString()} RWF</span>
+
+          {/* RIGHT COLUMN - ORDER SUMMARY */}
+          <div className="lg:col-span-1">
+            <div className="bg-[#141318] border border-white/10 rounded-2xl p-6 sticky top-24">
+              <h2 className="font-sora font-bold text-lg uppercase tracking-widest mb-6">Order Summary</h2>
+              
+              <div className="space-y-4 mb-6">
+                {cart.items.map((item) => (
+                  <div key={item.id} className="flex gap-4">
+                    <div className="w-16 h-20 bg-[#18181B] rounded-lg overflow-hidden flex-shrink-0 relative border border-white/5">
+                      {item.variant.design.images?.[0] ? (
+                        <img src={item.variant.design.images[0]} alt="Product" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[10px] text-[#A0A0A6]">Img</div>
+                      )}
+                      <div className="absolute -top-2 -right-2 w-5 h-5 bg-white text-black rounded-full flex items-center justify-center text-[10px] font-bold">
+                        {item.quantity}
+                      </div>
+                    </div>
+                    <div className="flex-1 flex flex-col justify-center">
+                      <p className="font-sora font-bold text-sm text-white line-clamp-1">{item.variant.design.name}</p>
+                      <p className="text-[10px] font-mono text-[#A0A0A6] uppercase mt-1">
+                        COLOR {item.variant.color} · SIZE {item.variant.size}
+                      </p>
+                      <p className="font-mono text-sm text-white mt-1">
+                        {(Number(item.unitPrice) * item.quantity).toLocaleString()} RWF
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-white/10 pt-4 space-y-3 mb-6 font-mono text-sm">
+                <div className="flex justify-between text-[#A0A0A6]">
+                  <span>Subtotal</span>
+                  <span className="text-white">{subtotal.toLocaleString()} RWF</span>
+                </div>
+                <div className="flex justify-between text-[#A0A0A6]">
+                  <span>Shipping</span>
+                  <span className="text-white">{shippingCost.toLocaleString()} RWF</span>
+                </div>
+                <div className="flex justify-between text-[#A0A0A6]">
+                  <span>Tax (est.)</span>
+                  <span className="text-white">0 RWF</span>
+                </div>
+                <div className="flex justify-between text-lg font-bold text-white pt-3 border-t border-white/10 mt-3 font-sora">
+                  <span>Total</span>
+                  <span>{total.toLocaleString()} RWF</span>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <input 
+                  type="text" 
+                  placeholder="Coupon code" 
+                  className="flex-1 bg-[#18181B] border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#FF7A00]"
+                />
+                <button className="bg-white text-black px-4 py-2 rounded-lg text-sm font-bold hover:bg-gray-200 uppercase font-mono">
+                  Apply
+                </button>
+              </div>
+
             </div>
-            <div className="flex justify-between text-sm text-text-dim">
-              <span>Shipping (Rwanda)</span>
-              <span className="font-mono">2,000 RWF</span>
-            </div>
-          </div>
-          <div className="flex justify-between font-bold text-lg">
-            <span className="text-white">Total</span>
-            <span className="font-mono text-mint">
-              {(Number(cart.subtotal) + 2000).toLocaleString()} RWF
-            </span>
           </div>
         </div>
-
       </div>
     </div>
-  </div>
-);
+  );
 }

@@ -24,7 +24,7 @@ function generateOrderNumber(): string {
 
 
    async function main() {
-  console.log('🌱 Seeding database...');
+  console.log(' Seeding database...');
   
   // Step 1: Clean existing data (order matters — children first)
   console.log('🧹 Clearing existing data...');
@@ -48,7 +48,7 @@ function generateOrderNumber(): string {
   const ownerPassword = await hashPassword('owner123');
   const owner = await prisma.user.create({
     data: {
-        email:'owner@threadcraft.com',
+        email:'owner@gurafaster.com',
         passwordHash: ownerPassword,
         firstName: 'Store',
         lastName: 'Owner',
@@ -64,12 +64,12 @@ function generateOrderNumber(): string {
 
 
   const customersData = [
-    {firstName: 'Jean', lastName: 'Uwimana', email: 'jean@threadcraft.com', phone: '+250788100001', street: 'KG 11 Ave, House 42', city: 'Kigali', state: 'Kicukiro',
+    {firstName: 'Jean', lastName: 'Uwimana', email: 'jean@gurafaster.com', phone: '+250788100001', street: 'KG 11 Ave, House 42', city: 'Kigali', state: 'Kicukiro',
     },
-    {firstName: 'Aline', lastName: 'Mukamana', email: 'aline@threadcraft.com',phone: '+250788100002', street: 'KN 5 Rd, House 18', city: 'Kigali', state: 'Gasabo'},
-    {firstName: 'Eric', lastName: 'Habimana', email: 'eric@threadcraft.com', phone: '+250788100003', street: 'KK 15 Ave, House7', city: 'Kigali', state: 'Kicukiro'},
-    {firstName: 'Remy', lastName: 'Igiraneza', email: 'remy@threadcraft.com', phone: '+250788100004', street: 'Musanze Main St, House 12', city: 'Musanze', state: 'Northern'},
-    {firstName: 'chrispin', lastName: 'Tumaini', email: 'chrispin@threadcraft.com', phone: '+250788100005', street: 'Huye Main St, House 5', city: 'Huye', state: 'Sourthern'},
+    {firstName: 'Aline', lastName: 'Mukamana', email: 'aline@gurafaster.com',phone: '+250788100002', street: 'KN 5 Rd, House 18', city: 'Kigali', state: 'Gasabo'},
+    {firstName: 'Eric', lastName: 'Habimana', email: 'eric@gurafaster.com', phone: '+250788100003', street: 'KK 15 Ave, House7', city: 'Kigali', state: 'Kicukiro'},
+    {firstName: 'Remy', lastName: 'Igiraneza', email: 'remy@gurafaster.com', phone: '+250788100004', street: 'Musanze Main St, House 12', city: 'Musanze', state: 'Northern'},
+    {firstName: 'chrispin', lastName: 'Tumaini', email: 'chrispin@gurafaster.com', phone: '+250788100005', street: 'Huye Main St, House 5', city: 'Huye', state: 'Sourthern'},
 
   ];
 
